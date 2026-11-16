@@ -70,14 +70,15 @@ details summary{cursor:pointer;color:var(--brand2);font-weight:600}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- IndexedDB ---- */
-let DB;const openDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('meal-mentor',1);
+let DB;const dbReady=(()=>openDB().then(d=>{DB=d;return d}).catch(e=>{console.error('DB open failed',e);throw e}))();
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('meal-mentor',1);
  r.onupgradeneeded=()=>{const d=r.result;['modules','files','milestones','assignments','notes','queue','meta'].forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};
- r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 const tx=(s,m='readonly')=>DB.transaction(s,m).objectStore(s);
-const put=(s,v)=>new Promise(r=>{tx(s,'readwrite').put(v).onsuccess=r});
-const del=(s,id)=>new Promise(r=>{tx(s,'readwrite').delete(id).onsuccess=r});
-const all=s=>new Promise(r=>{const o=[];tx(s).openCursor().onsuccess=e=>{const c=e.target.result;if(c){o.push(c.value);c.continue()}else r(o)}});
-const get=(s,id)=>new Promise(r=>{tx(s).get(id).onsuccess=e=>r(e.target.result)});
+const put=async(s,v)=>{await dbReady;return new Promise(r=>{tx(s,'readwrite').put(v).onsuccess=r})};
+const del=async(s,id)=>{await dbReady;return new Promise(r=>{tx(s,'readwrite').delete(id).onsuccess=r})};
+const all=async s=>{await dbReady;return new Promise(r=>{const o=[];tx(s).openCursor().onsuccess=e=>{const c=e.target.result;if(c){o.push(c.value);c.continue()}else r(o)}})};
+const get=async(s,id)=>{await dbReady;return new Promise(r=>{tx(s).get(id).onsuccess=e=>r(e.target.result)})};
 const nid=()=>Date.now()+Math.random().toString(36).slice(2,6);
 
 /* ---- content: 9 modules, abbreviated offline notes ---- */
@@ -142,7 +143,7 @@ const MILES=['Topic & gap','Problem statement','Objectives & questions','Literat
 
 let S={done:{},q:[],lib:{}};
 async function load(){try{
-DB=await openDB();const m=await get('meta','s');if(m)S=Object.assign(S,m.v);
+await dbReady;const m=await get('meta','s');if(m)S=Object.assign(S,m.v);
  for(const mo of MILES){if(!await get('milestones',mo))await put('milestones',{id:mo,text:'',notes:''})}
  render()
 }catch(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<div style="position:fixed;inset:0;background:#fff;color:#900;padding:20px;z-index:99;font-family:monospace;font-size:13px;overflow:auto">STARTUP ERROR — please copy this text and send it:\n\n'+esc(String(e&&e.stack||e))+'</div>')}}
@@ -152,7 +153,6 @@ function go(t){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 function toast(t){const m=document.createElement('div');m.textContent=t;m.style='position:fixed;left:12px;right:12px;bottom:76px;background:var(--accent2);color:#fff;padding:10px 14px;border-radius:10px;z-index:9;font-size:13px';document.body.appendChild(m);setTimeout(()=>m.remove(),2500)}
 
-async 
 let courseView='',activeStep={},revealed={};
 window.openModule=id=>{courseView=id;activeStep[id]=activeStep[id]??0;renderCourse()};
 window.backToList=()=>{courseView='';renderCourse()};
