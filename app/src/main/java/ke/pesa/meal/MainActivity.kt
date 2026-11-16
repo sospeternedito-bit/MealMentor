@@ -1,15 +1,18 @@
 package ke.pesa.meal
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.os.Bundle
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.app.Activity
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private val HOST = "appassets.androidplatform.net"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
@@ -21,10 +24,30 @@ class MainActivity : Activity() {
         s.domStorageEnabled = true
         s.databaseEnabled = true
         s.cacheMode = WebSettings.LOAD_DEFAULT
-        s.allowFileAccess = true
-        web.webViewClient = WebViewClient()
+
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val url = request.url
+                if (url.host != HOST) return null
+                val path = url.path?.removePrefix("/") ?: return null
+                return try {
+                    WebResourceResponse(mimeFor(path), "utf-8", assets.open(path))
+                } catch (e: Exception) {
+                    null
+                }
+            }
+        }
         web.webChromeClient = WebChromeClient()
-        web.loadUrl("file:///android_asset/index.html")
+        web.loadUrl("https://$HOST/index.html")
+    }
+
+    private fun mimeFor(path: String): String = when {
+        path.endsWith(".html") -> "text/html"
+        path.endsWith(".js") -> "application/javascript"
+        path.endsWith(".css") -> "text/css"
+        path.endsWith(".json") -> "application/json"
+        path.endsWith(".svg") -> "image/svg+xml"
+        else -> "application/octet-stream"
     }
 
     override fun onBackPressed() {
