@@ -141,9 +141,11 @@ const LIB=[['MIT OCW','https://ocw.mit.edu'],['J-PAL','https://www.povertyaction
 const MILES=['Topic & gap','Problem statement','Objectives & questions','Literature review','Methodology','Data collection','Analysis','Findings','Conclusions','Final edit'];
 
 let S={done:{},q:[],lib:{}};
-async function load(){DB=await openDB();const m=await get('meta','s');if(m)S=Object.assign(S,m.v);
+async function load(){try{
+DB=await openDB();const m=await get('meta','s');if(m)S=Object.assign(S,m.v);
  for(const mo of MILES){if(!await get('milestones',mo))await put('milestones',{id:mo,text:'',notes:''})}
- render()}
+ render()
+}catch(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<div style="position:fixed;inset:0;background:#fff;color:#900;padding:20px;z-index:99;font-family:monospace;font-size:13px;overflow:auto">STARTUP ERROR — please copy this text and send it:\n\n'+esc(String(e&&e.stack||e))+'</div>')}}
 const save=()=>put('meta',{id:'s',v:S});
 function go(t){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('on'));$('t-'+t).classList.add('on');
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));render(t)}
@@ -171,7 +173,7 @@ function renderCourse(){
  <h2>Self-check</h2>
  ${m.q.map((q,i)=>{const k=m.id+i;return `<div class="card"><p style="font-size:13px;font-weight:600">${i+1}. ${esc(q)}</p>${revealed[k]?`<p style="font-size:13px;color:var(--muted)">${esc(m.ans[i])}</p><button class="btn alt" onclick="toggleAns('${k}')">Hide</button>`:`<button class="btn alt" onclick="toggleAns('${k}')">Show key idea</button>`}</div>`}).join('')}`;
 }
-async function render(which){try{await renderInner(which)}catch(e){console.error(e);toast('Something went wrong loading that tab')}}
+async function render(which){try{await renderInner(which)}catch(e){console.error(e);toast('Error: '+(e&&e.message?e.message:e))}}
 async function renderInner(which){
  const done=Object.values(S.done).filter(Boolean).length,cpct=Math.round(done/MODULES.length*100);
  const miles=await all('milestones'),mdone=miles.filter(x=>x.text.trim()).length,wpct=Math.round(mdone/MILES.length*100);
