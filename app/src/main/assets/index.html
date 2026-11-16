@@ -137,6 +137,7 @@ const MODULES=[
  q:['What is adaptive management?','Design a simple feedback loop for a programme you support.','Why log minor complaints, not just serious ones?'],
  ans:['Adaptive management is deliberately changing a programme\'s design or delivery based on ongoing evidence and feedback, rather than waiting for a fixed evaluation point.','Yours will vary — check it has an intake channel, a review cadence, and a visible step where a change is actually made as a result.','Minor complaints often reveal patterns before they become serious ones — and logging everything also builds trust by showing the channel is genuinely used.']}];
 
+const LIB=[['MIT OCW','https://ocw.mit.edu'],['J-PAL','https://www.povertyactionlab.org'],['BetterEvaluation','https://www.betterevaluation.org'],['OECD-DAC criteria','https://www.oecd.org/dac/evaluation'],['World Bank IEG','https://ieg.worldbankgroup.org'],['USAID Learning Lab','https://usaidlearninglab.org'],['KoboToolbox','https://www.kobotoolbox.org'],['KNBS','https://www.knbs.or.ke'],['DHS Program','https://dhsprogram.com'],['Kenya Open Data','https://www.opendata.go.ke'],['APHRC','https://aphrc.org'],['Twaweza','https://twaweza.org'],['CLEAR Anglophone Africa','https://clear-aa.co.za'],['AfrEA','https://afrea.org'],['Africa Evidence Network','https://africaevidencenetwork.org'],['AfDB IDEV','https://idev.afdb.org'],['AERC','https://aercafrica.org'],['KIPPRA','https://kippra.or.ke'],['Kenya School of Government','https://ksg.ac.ke'],['Daystar University','https://daystar.ac.ke'],['University of Nairobi','https://uonbi.ac.ke'],['Strathmore University','https://strathmore.edu'],['Kenyatta University','https://ku.ac.ke'],['Candid Learning','https://learning.candid.org'],['fundsforNGOs','https://www.fundsforngos.org'],['UNDP Evaluation Resource Centre','https://erc.undp.org'],['R for Data Science (free)','https://r4ds.hadley.nz'],['UCLA Stats resources','https://stats.oarc.ucla.edu']];
 const MILES=['Topic & gap','Problem statement','Objectives & questions','Literature review','Methodology','Data collection','Analysis','Findings','Conclusions','Final edit'];
 
 let S={done:{},q:[],lib:{}};
@@ -170,7 +171,8 @@ function renderCourse(){
  <h2>Self-check</h2>
  ${m.q.map((q,i)=>{const k=m.id+i;return `<div class="card"><p style="font-size:13px;font-weight:600">${i+1}. ${esc(q)}</p>${revealed[k]?`<p style="font-size:13px;color:var(--muted)">${esc(m.ans[i])}</p><button class="btn alt" onclick="toggleAns('${k}')">Hide</button>`:`<button class="btn alt" onclick="toggleAns('${k}')">Show key idea</button>`}</div>`}).join('')}`;
 }
-async function render(which){
+async function render(which){try{await renderInner(which)}catch(e){console.error(e);toast('Something went wrong loading that tab')}}
+async function renderInner(which){
  const done=Object.values(S.done).filter(Boolean).length,cpct=Math.round(done/MODULES.length*100);
  const miles=await all('milestones'),mdone=miles.filter(x=>x.text.trim()).length,wpct=Math.round(mdone/MILES.length*100);
  if(!which||which==='dash'){
