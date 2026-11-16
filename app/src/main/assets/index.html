@@ -71,8 +71,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ---- IndexedDB ---- */
 let DB;const dbReady=(()=>openDB().then(d=>{DB=d;return d}).catch(e=>{console.error('DB open failed',e);throw e}))();
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('meal-mentor',1);
- r.onupgradeneeded=()=>{const d=r.result;['modules','files','milestones','assignments','notes','queue','meta'].forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('meal-mentor',2);
+ r.onupgradeneeded=()=>{const d=r.result;['modules','files','milestones','assignments','notes','queue','meta','practice'].forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};
  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 const tx=(s,m='readonly')=>DB.transaction(s,m).objectStore(s);
 const put=async(s,v)=>{await dbReady;return new Promise(r=>{tx(s,'readwrite').put(v).onsuccess=r})};
@@ -83,55 +83,59 @@ const nid=()=>Date.now()+Math.random().toString(36).slice(2,6);
 
 /* ---- content: 9 modules, abbreviated offline notes ---- */
 const MODULES=[
-{id:'m1',t:'Foundations',n:'Project cycle (design→implement→monitor→evaluate→learn), Theory of Change, logframes.',
- detail:'Every programme runs on a cycle: design, implement, monitor, evaluate, learn — then the learning feeds the next design. A Theory of Change (ToC) makes the logic explicit: it names your assumptions about how change happens, not just the activities. A logframe turns that logic into a table: goal, purpose, outputs, activities, each with indicators — so everyone can check progress against the same yardstick.',
+{id:'m1',tag:'Aligned with MME 602X — M&E Design & Implementation Techniques',t:'Foundations',n:'Project cycle, Theory of Change, logframes — the three ways M&E practitioners structure programme logic.',
+ detail:"A programme can be described in three complementary ways, and a confident M&E practitioner moves between all three without confusing them.\n\n**1. The Project Cycle** is the management process: Design → Implement → Monitor → Evaluate → Learn, then back into the next Design. It is cyclical by nature — the learning from one cycle is meant to sharpen the next, not sit in a drawer. Where a project sits in this cycle decides what M&E work is even possible: you cannot evaluate impact during Design, and you cannot still be negotiating indicators once you are deep into Implementation.\n\n**2. A Theory of Change (ToC)** is the explanatory model: it states the change you believe will happen, the preconditions that must hold for it to happen, and — critically — *why* you believe the causal links hold, usually backed by evidence or stated assumptions. A ToC is deliberately narrative and can show multiple pathways, feedback loops and contested logic. It answers \"why would this work?\" before answering \"how will we know?\"\n\n**3. A Logical Framework (logframe)** takes that same change logic and compresses it into a fixed 4×4 matrix — Goal, Purpose, Outputs, Activities down the rows; Narrative Summary, Indicators, Means of Verification (MOV) and Assumptions across the columns. It trades the ToC's narrative richness for something a donor, an auditor or a busy manager can scan in one page. The logframe has two kinds of logic that must both hold for the matrix to be sound: **vertical logic** — the if-then, means-to-end reasoning that each row causally leads to the one above it, *provided* its assumptions hold — and **horizontal logic** — whether each row's own indicator and means of verification can actually prove that row was achieved, independent of the other rows. A logframe that looks tidy but fails either test is a liability: it will pass a donor's first glance and then fall apart under implementation or audit.",
  flow:[['Inputs','Budget, staff, partners — what you put in.'],['Activities','What you actually do: trainings, disbursements, campaigns.'],['Outputs','The direct, countable result of activities — e.g. bursaries disbursed.'],['Outcomes','The change in behaviour or condition that outputs should cause — e.g. retention in school.'],['Impact','The long-term, broader change — e.g. county literacy improves.']],
- ex:'County bursary fund ToC: inputs (budget, officers) → activities (application review, disbursement) → outputs (bursaries paid) → outcome (students stay enrolled) → impact (higher county completion rate). The assumption linking output to outcome: families use the bursary for fees, not other costs.',
- q:['Draw a ToC for a programme you know.','What is the difference between an output and an outcome?','Why do logframes include assumptions, and what happens if one fails?'],
- ans:['A ToC is yours to draw — check that each arrow states *why* one level leads to the next, not just *that* it does.','An output is what the programme directly produces and controls (e.g. training sessions held); an outcome is the change in people that the output is meant to cause, which the programme only influences (e.g. skills used in a new job).','Assumptions are the conditions outside your control that the logic depends on. If one fails — e.g. families redirect bursary money — outputs can rise while outcomes stall, so it is worth monitoring assumptions, not only indicators.']},
-{id:'m2',t:'Resource Mobilisation',n:'Donor mapping, funding mechanisms, concept notes vs full proposals.',
+ cycle:[['Design','Problem analysis, stakeholder consultation, ToC and logframe drafted, baseline planned.'],['Implement','Activities run; outputs are produced; routine data collection begins.'],['Monitor','Continuous tracking against the M&E plan — are outputs on pace, is spend on track?'],['Evaluate','A structured look at outcomes/impact at a fixed point — midline, endline, or ex-post.'],['Learn','Findings feed back into the next Design — adaptive management closes the loop (see Module 9).']],
+ glossary:[['Theory of Change','A narrative + diagram explaining why a set of interventions should lead to a desired long-term outcome, including underlying assumptions.'],['Logframe / LFM','A 4×4 matrix (Goal, Purpose, Outputs, Activities × Narrative, Indicators, MOV, Assumptions) summarising a programme\'s design logic.'],['Vertical logic','Whether each level of the logframe plausibly causes the level above it, given its stated assumptions hold.'],['Horizontal logic','Whether each row\'s indicator and means of verification can actually demonstrate that row was achieved.'],['Means of Verification (MOV)','The actual, named source of data for an indicator — a register, a survey, a report — not just the indicator itself.'],['Results chain','The inputs → activities → outputs → outcomes → impact sequence underlying both a ToC and a logframe.'],['Baseline','The measured starting point of an indicator, taken before or at the start of implementation.'],['Assumption','A condition outside the programme\'s control that the causal logic depends on holding true.']],
+ pitfalls:['Writing the logframe first and the ToC never — this produces a tidy matrix built on logic no one actually examined.','Confusing an output with an outcome (e.g. counting "trainings held" as evidence of "skills improved").','Listing assumptions that are either guaranteed (not worth stating) or catastrophic and uncontrollable (not useful for management) — useful assumptions are specific, plausible to fail, and something the team can watch.','Treating the logframe as fixed once signed, when the ToC underneath it should still be revisited as evidence comes in.'],
+ readings:['BetterEvaluation','MIT OCW','UNDP Evaluation Resource Centre'],
+ ex:'County bursary fund ToC: inputs (budget, officers) → activities (application review, disbursement) → outputs (bursaries paid) → outcome (students stay enrolled) → impact (higher county completion rate). The assumption linking output to outcome: families use the bursary for fees, not other costs. Laid out as a logframe, "families use the bursary for fees" becomes the Purpose-level assumption — the one thing, besides the programme\'s own work, that determines whether paid bursaries actually translate into continued enrolment.',
+ q:['Draw a ToC for a programme you know.','What is the difference between an output and an outcome?','Why do logframes include assumptions, and what happens if one fails?','What is the difference between vertical logic and horizontal logic, and why must both hold?','A donor asks why your proposal has both a ToC diagram and a logframe matrix — what do you tell them?','Where in the Project Cycle would you be if you were drafting an M&E plan for the first time?'],
+ ans:['A ToC is yours to draw — check that each arrow states *why* one level leads to the next, not just *that* it does.','An output is what the programme directly produces and controls (e.g. training sessions held); an outcome is the change in people that the output is meant to cause, which the programme only influences (e.g. skills used in a new job).','Assumptions are the conditions outside your control that the logic depends on. If one fails — e.g. families redirect bursary money — outputs can rise while outcomes stall, so it is worth monitoring assumptions, not only indicators.','Vertical logic checks that each row of the logframe plausibly causes the row above it once its assumptions hold; horizontal logic checks that each row\'s own indicator and means of verification can actually prove that row happened. A matrix can satisfy one and fail the other — e.g. a perfectly measurable output (strong horizontal logic) that would never have led to the stated outcome anyway (weak vertical logic).','The ToC explains and justifies the change model, including pathways and evidence, in a form stakeholders can discuss and challenge; the logframe compresses that same logic into a fixed, auditable matrix for tracking and reporting. Donors increasingly want both: the ToC for confidence in the thinking, the logframe for day-to-day accountability.','At the Design stage — the M&E plan, baseline and logframe are normally drafted alongside the programme design itself, not bolted on after implementation has already begun.']},
+{id:'m2',tag:'Supplementary — your own resource-mobilisation specialisation, not a confirmed MME unit code',t:'Resource Mobilisation',n:'Donor mapping, funding mechanisms, concept notes vs full proposals.',
  detail:'Resource mobilisation starts with knowing the landscape: who funds your sector, at what scale, and on what terms. A concept note is a short, persuasive first pitch (1–2 pages) that earns an invitation to submit a full proposal — it should never try to do the proposal\'s job of covering every detail.',
  flow:[['Map the field','Identify bilateral, multilateral, foundation and county/national funders active in your sector.'],['Match fit','Check each funder\'s priorities and ceiling against your programme.'],['Concept note','A tight pitch: the problem, your approach, the ask.'],['Full proposal','Expands the concept note: objectives, budget, M&E plan, risk.'],['Negotiate & report','Agree terms, then deliver against the reporting calendar.']],
  ex:'Kenya: the County Affirmative Action Fund, NGAAF and UWEZO Fund sit alongside donors like UNDP, FCDO and GIZ, who often co-fund county programmes through concept-note calls before a full proposal stage.',
  q:['List 3 funding mechanisms open to a Kenyan county department.','What goes in a concept note that a full proposal expands on?','Map two donors active in your sector and their priority areas.'],
  ans:['For example: county affirmative action funds, national government conditional grants, and bilateral/multilateral donor co-financing.','A concept note states the problem, your proposed approach and the funding ask in brief; the full proposal adds detailed objectives, a full budget, an M&E plan and risk analysis.','Your map is specific to your sector — the test is whether you can name their stated priorities, not just their name.']},
-{id:'m3',t:'Indicators & M&E Plans',n:'SMART indicators, indicator types, M&E plan components.',
+{id:'m3',tag:'Aligned with MME 602X — M&E Design & Implementation Techniques',t:'Indicators & M&E Plans',n:'SMART indicators, indicator types, M&E plan components.',
  detail:'An indicator is only useful if it is Specific, Measurable, Achievable, Relevant and Time-bound. An M&E plan turns each indicator into a tracking system: baseline, target, means of verification, frequency and who is responsible — without this table, indicators are just good intentions.',
  flow:[['Define the indicator','What exactly will you count or measure?'],['Set the baseline','Where does this stand today?'],['Set the target','What change, by when?'],['Means of verification','Where will the number come from?'],['Assign responsibility','Who collects it, how often?']],
  ex:'Indicator: "% of GBV survivors accessing recovery services within 48 hours." Baseline 40%, target 70% by year 2, verified via centre intake logs, reviewed quarterly by the M&E officer.',
  q:['Write one SMART indicator for a youth employment programme.','What is a means of verification, and why does it matter?','Why set a baseline before a target?'],
  ans:['Check it against all five letters — e.g. "% of enrolled youth employed within 6 months of training completion" is specific and time-bound; add your own target and measurement source.','It is the actual source of the data (a register, a survey, a report) — without naming it, an indicator cannot be audited or trusted.','Without a baseline, a target is a guess rather than a measured change — you cannot tell if you moved the needle or just described where you hoped to land.']},
-{id:'m4',t:'Budgeting & Donor Reporting',n:'Budget types, variance, narrative vs financial reporting.',
+{id:'m4',tag:'Supplementary — budgeting/reporting practice, not a confirmed MME unit code',t:'Budgeting & Donor Reporting',n:'Budget types, variance, narrative vs financial reporting.',
  detail:'Budgets are either line-item (by cost category) or activity-based (by what the money achieves) — most donors want to see both. Variance is the gap between planned and actual spend; most donors only require an explanation once variance crosses a set threshold. Reporting then has two halves that must agree: the narrative tells the story, the financials prove it.',
  flow:[['Plan the budget','Line items and/or activities, with an indirect cost rate.'],['Track spend','Compare actual to planned monthly.'],['Flag variance','Explain any gap past the donor\'s threshold.'],['Narrative report','What happened, what changed, what\'s next.'],['Financial report','The numbers that back the narrative.']],
  ex:'A donor requires quarterly reports with a 10% variance threshold — spend 12% under on a training line, and the next report must explain why (e.g. a venue cost fell through).',
  q:['What is budget variance and why track it?','Name two things a narrative report covers that a financial one does not.','Why might a donor set a variance threshold instead of requiring an explanation for any change?'],
  ans:['Variance is the difference between budgeted and actual spend; tracking it catches problems (under-delivery, overspend) early enough to correct course mid-grant.','A narrative covers what was achieved, challenges faced and lessons learned — context a spreadsheet cannot carry.','A threshold keeps reporting proportionate — minor, expected fluctuations don\'t need justification, so attention goes to variances big enough to signal a real issue.']},
-{id:'m5',t:'Research Design',n:'Quant vs qual vs mixed methods, sampling, validity.',
+{id:'m5',tag:'Related to MME 603X — Participatory M&E Approaches (methods component)',t:'Research Design',n:'Quant vs qual vs mixed methods, sampling, validity.',
  detail:'The method should follow the question. Quantitative work answers "how much/how many," qualitative answers "why/how," and mixed methods combine both when a number alone would mislead. Sampling decides whose data you collect — probability sampling lets you generalise, non-probability sampling trades that for depth or access.',
  flow:[['Pose the question','What do you actually need to know?'],['Pick the design','Quant, qual, or mixed — and why.'],['Choose sampling','Who, how many, how selected.'],['Check validity','Does it measure what you intend?'],['Check reliability','Would it give consistent results if repeated?']],
  ex:'A quasi-experimental design compares bursary recipients to a matched non-recipient group in similar sub-counties — close to a true experiment, without random assignment, which would be hard to justify ethically here.',
  q:['When would you choose mixed methods over quant alone?','Define sampling frame.','What is the difference between validity and reliability?'],
  ans:['When numbers alone can\'t explain why an effect happened — e.g. enrolment dropped, and you need qualitative interviews to understand the cause behind the statistic.','The sampling frame is the actual list or source you draw your sample from — e.g. a county\'s bursary applicant register.','Validity asks whether you are measuring the right thing; reliability asks whether the measurement is consistent. A tool can be reliable but invalid (consistently measuring the wrong thing).']},
-{id:'m6',t:'Data Collection',n:'Survey/KII/FGD tools, digital tools, ethics.',
+{id:'m6',tag:'Related to MME 603X — Participatory M&E Approaches (data collection component)',t:'Data Collection',n:'Survey/KII/FGD tools, digital tools, ethics.',
  detail:'Pick the tool to match the question and the respondent: structured surveys for breadth, Key Informant Interviews (KIIs) for expert depth, Focus Group Discussions (FGDs) for shared/contested views, observation when self-report is unreliable. Every method needs informed consent and a data protection plan before a single response is collected.',
  flow:[['Design the tool','Survey, KII guide, FGD guide, or observation checklist.'],['Pilot it','Test with a small group, fix confusing questions.'],['Get consent','Explain purpose, risks, and how data will be used.'],['Collect','In person or via a digital tool.'],['Secure the data','Store and anonymise appropriately.']],
  ex:'A KoboToolbox form for household bursary verification, with GPS tagging and photo capture, is widely used across Kenyan counties for field data collection, even with intermittent connectivity.',
  q:['What ethical steps are needed before a household survey?','Compare a KII and an FGD.','Why pilot a data collection tool before full rollout?'],
  ans:['At minimum: informed consent, clarity on how data will be used and stored, and a way to protect respondent identity where sensitive information is involved.','A KII is a one-on-one conversation with someone who has specific expertise or authority; an FGD draws out shared or contrasting views from a group, useful when group dynamics matter.','Piloting catches confusing wording, technical glitches and timing issues before they corrupt your full dataset — a cheap fix before data collection versus an expensive one after.']},
-{id:'m7',t:'Statistics & Demography',n:'Descriptive stats, demographic indicators, disaggregation.',
+{id:'m7',tag:'Supplementary — statistics/demography grounding, not a confirmed MME unit code',t:'Statistics & Demography',n:'Descriptive stats, demographic indicators, disaggregation.',
  detail:'Descriptive statistics (mean, median, mode, standard deviation) summarise a dataset in a few numbers. Demographic indicators — fertility rate, mortality rate, dependency ratio — describe a population\'s structure. Disaggregating by sex, age or county is often where the real policy insight hides, since a county-wide average can mask sharp local gaps.',
  flow:[['Collect raw data','Numbers from your survey or admin records.'],['Summarise','Mean, median, mode, spread.'],['Disaggregate','By sex, age, county, or other relevant group.'],['Compare to demographics','Fertility, mortality, dependency ratio context.'],['Interpret','What does the pattern mean for your programme?']],
  ex:'KNBS 2019 census data lets a county disaggregate bursary reach by sub-county and age group, often revealing that an apparently even county average hides sharp gaps between sub-counties.',
  q:['What does dependency ratio tell a planner?','When is median more useful than mean?','Why disaggregate data by county rather than reporting a national or county-wide average alone?'],
  ans:['It shows how many dependents (children and elderly) each working-age person supports — a high ratio signals pressure on the working population and on services.','When the data has outliers or is skewed, the median isn\'t pulled off-centre the way the mean is — e.g. a few very high incomes won\'t distort a median income figure.','Averages can hide sharp disparities between areas — a county average can look fine while specific sub-counties are badly underserved, which disaggregation reveals.']},
-{id:'m8',t:'Data Management & Software',n:'Cleaning, coding, storage, software tools.',
+{id:'m8',tag:'Supplementary — tools practice, not a confirmed MME unit code',t:'Data Management & Software',n:'Cleaning, coding, storage, software tools.',
  detail:'Raw data is rarely usable as collected: cleaning catches duplicate entries, impossible values and inconsistent coding before analysis begins. The right tool depends on scale and need — spreadsheets for small datasets, SPSS/R for statistical analysis, Power BI for live dashboards.',
  flow:[['Clean','Remove duplicates, fix impossible values.'],['Code','Standardise categories (e.g. consistent sub-county names).'],['Store securely','Backed up, access-controlled.'],['Analyse','Spreadsheet, SPSS, or R depending on scale.'],['Visualise','Dashboards for ongoing county reporting.']],
  ex:'A county M&E dashboard built in Power BI, pulling from a KoboToolbox-linked database, lets officers see bursary disbursement in near real time rather than waiting for a quarterly report.',
  q:['What is data cleaning and why does it matter?','Name one free tool for statistical analysis.','What is the risk of skipping data cleaning before analysis?'],
  ans:['Data cleaning is correcting errors, duplicates and inconsistencies before analysis — skipping it means your conclusions can rest on faulty numbers without anyone noticing.','R is a strong free option (see the Library tab for a free R for Data Science resource).','Uncaught errors can silently distort your results — a few duplicate records or miscoded entries can shift an average or a trend without being visibly wrong.']},
-{id:'m9',t:'Accountability & Learning',n:'Feedback mechanisms, adaptive management, knowledge management.',
+{id:'m9',tag:'Aligned with MME 608X — Dynamics of M&E, and MME 609X — Ethical Studies in M&E',t:'Accountability & Learning',n:'Feedback mechanisms, adaptive management, knowledge management.',
  detail:'Accountability means the people a programme serves have a real channel to raise concerns and get a response — not just a suggestion box no one checks. Adaptive management closes the loop: using what you learn, including complaints, to actually change how the programme runs, rather than filing lessons away unused.',
  flow:[['Open a channel','Feedback line, complaints desk, community meetings.'],['Log it','Every piece of feedback recorded, not just the serious ones.'],['Review','Regular review — monthly or quarterly.'],['Adapt','Change the programme based on what you learned.'],['Share the learning','So the next design starts smarter.']],
  ex:'A GBV recovery centre\'s toll-free feedback line is reviewed monthly, and service changes — like adjusted opening hours — are made directly from what callers report, closing the loop visibly.',
@@ -154,10 +158,72 @@ document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.t
 function toast(t){const m=document.createElement('div');m.textContent=t;m.style='position:fixed;left:12px;right:12px;bottom:76px;background:var(--accent2);color:#fff;padding:10px 14px;border-radius:10px;z-index:9;font-size:13px';document.body.appendChild(m);setTimeout(()=>m.remove(),2500)}
 
 let courseView='',activeStep={},revealed={};
-window.openModule=id=>{courseView=id;activeStep[id]=activeStep[id]??0;renderCourse()};
+window.openModule=async id=>{courseView=id;activeStep[id]=activeStep[id]??0;if(id==='m1')await ensurePractice(id);renderCourse()};
 window.backToList=()=>{courseView='';renderCourse()};
 window.setStep=(id,i)=>{activeStep[id]=i;renderCourse()};
 window.toggleAns=k=>{revealed[k]=!revealed[k];renderCourse()};
+
+/* ---- interactive illustrations ---- */
+
+let cycleStep=0;
+window.cyclePick=i=>{cycleStep=i;renderCourse()};
+function cycleHtml(m){const step=m.cycle[cycleStep];
+ return `<div class="card"><div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px">${m.cycle.map((c,i)=>`<button class="btn ${i===cycleStep?'':'alt'}" style="white-space:nowrap" onclick="cyclePick(${i})">${i+1}. ${esc(c[0])}</button>`).join('')}</div><div class="card" style="margin:10px 0 0;background:var(--chip);box-shadow:none"><b>${esc(step[0])}</b><p style="font-size:13px;margin:6px 0 0">${esc(step[1])}</p></div><p style="font-size:12px;color:var(--muted);margin:10px 0 0">The cycle repeats — Learn feeds the next Design.</p></div>`;
+}
+const LF_ROWS=['Goal','Purpose','Outputs','Activities'],LF_COLS=['Narrative','Indicators','MOV','Assumptions'];
+let lfCell='',bgView='line';
+let lfPractice={};
+async function ensurePractice(mid){if(lfPractice[mid])return;const d=await get('practice','lf_'+mid);lfPractice[mid]=d||{id:'lf_'+mid,project:'',cells:{}}}
+window.lfpInput=(mid,k,v)=>{lfPractice[mid].cells[k]=v};
+window.lfpProject=(mid,v)=>{lfPractice[mid].project=v};
+window.lfpSave=async mid=>{await put('practice',lfPractice[mid]);toast('Saved ✓')};
+window.lfpSend=mid=>{const p=lfPractice[mid],lines=[`Project: ${p.project||'(not described yet)'}`,''];
+ LF_ROWS.forEach(r=>{lines.push(r+':');LF_COLS.forEach(c=>{const v=p.cells[r+'-'+c];if(v)lines.push('  '+c+': '+v)})});
+ S.q.push({mode:'super',text:'Please review this logframe I drafted and give feedback:\n\n'+lines.join('\n')});save();
+ toast('Added to Ask queue — open the Ask tab to send it ✓')};
+function practiceHtml(mid){const p=lfPractice[mid]||{project:'',cells:{}};
+ return `<div class="card"><p style="font-size:13px;margin-top:0">Describe a real project, then fill in as much of the matrix as you can. This is saved on your device as you go.</p>
+ <textarea placeholder="Describe your project in 2-3 sentences…" oninput="lfpProject('${mid}',this.value)">${esc(p.project)}</textarea>
+ <div style="overflow-x:auto;margin-top:10px"><table style="border-collapse:collapse;width:100%;font-size:12px"><tr><td></td>${LF_COLS.map(c=>`<td style="padding:4px;font-weight:700;color:var(--muted)">${c}</td>`).join('')}</tr>
+ ${LF_ROWS.map(r=>`<tr><td style="padding:4px;font-weight:700;white-space:nowrap;vertical-align:top">${r}</td>${LF_COLS.map(c=>{const k=r+'-'+c;return `<td style="padding:3px;min-width:110px"><textarea style="min-height:50px;font-size:11px;padding:6px" oninput="lfpInput('${mid}','${k}',this.value)">${esc(p.cells[k]||'')}</textarea></td>`}).join('')}</tr>`).join('')}</table></div>
+ <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="lfpSave('${mid}')">💾 Save</button><button class="btn alt" onclick="lfpSend('${mid}')">Send for feedback →</button></div></div>`;
+}
+
+window.lfPick=k=>{lfCell=lfCell===k?'':k;renderCourse()};
+const LF={
+ 'Goal-Narrative':'The broad, long-term change the programme contributes to — e.g. "Improved literacy outcomes in Nyeri County".',
+ 'Goal-Indicators':'A high-level measure — e.g. county literacy rate.',
+ 'Goal-MOV':'KNBS county survey data.',
+ 'Goal-Assumptions':'National education policy stays supportive.',
+ 'Purpose-Narrative':'The specific change this programme causes — e.g. "Bursary recipients remain enrolled through secondary school".',
+ 'Purpose-Indicators':'% of recipients still enrolled after 2 years.',
+ 'Purpose-MOV':'School enrolment registers.',
+ 'Purpose-Assumptions':'Families keep children in school once fees are covered.',
+ 'Outputs-Narrative':'What the programme directly delivers — e.g. "Bursaries disbursed to eligible applicants".',
+ 'Outputs-Indicators':'Number and value of bursaries paid on time.',
+ 'Outputs-MOV':'Disbursement records.',
+ 'Outputs-Assumptions':'Funds are released by the county on schedule.',
+ 'Activities-Narrative':'The tasks that produce outputs — e.g. "Review applications, verify eligibility, disburse funds".',
+ 'Activities-Indicators':'Number of applications processed per month.',
+ 'Activities-MOV':'Processing logs.',
+ 'Activities-Assumptions':'Staff capacity is sufficient to process on time.'};
+function logframeHtml(){
+ return `<div class="card"><p style="font-size:13px;margin-top:0">Tap any cell of this logframe to see what belongs there, using a Kenyan county bursary example.</p>
+ <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:12px"><tr><td></td>${LF_COLS.map(c=>`<td style="padding:6px;font-weight:700;color:var(--muted)">${c}</td>`).join('')}</tr>
+ ${LF_ROWS.map(r=>`<tr><td style="padding:6px;font-weight:700;white-space:nowrap">${r}</td>${cols.map(c=>{const k=r+'-'+c;return `<td style="padding:3px"><button class="btn ${lfCell===k?'':'alt'}" style="width:100%;font-size:11px;padding:8px 4px" onclick="lfPick('${k}')">${lfCell===k?'●':'tap'}</button></td>`}).join('')}</tr>`).join('')}</table></div>
+ ${lfCell?`<div class="card" style="margin:10px 0 0;background:var(--chip);box-shadow:none"><b>${lfCell.replace('-',' — ')}</b><p style="font-size:13px;margin:6px 0 0">${esc(LF[lfCell]||'')}</p></div>`:''}</div>`;
+}
+window.bgPick=v=>{bgView=v;renderCourse()};
+const BUDG={line:{label:'Line-item',rows:[['Staff salaries',420000],['Travel & field visits',95000],['Training venues',60000],['Equipment',40000],['Indirect/overhead (10%)',61500]]},
+ activity:{label:'Activity-based',rows:[['Application review & verification',250000],['Disbursement to recipients',280000],['Monitoring field visits',95000],['Reporting & evaluation',51500]]}};
+function budgetHtml(){
+ const b=BUDG[bgView],total=b.rows.reduce((a,r)=>a+r[1],0),max=Math.max(...b.rows.map(r=>r[1]));
+ return `<div class="card"><div class="chips" style="margin-bottom:10px"><button class="btn ${bgView==='line'?'':'alt'}" onclick="bgPick('line')">Line-item view</button> <button class="btn ${bgView==='activity'?'':'alt'}" onclick="bgPick('activity')">Activity-based view</button></div>
+ <p style="font-size:13px;margin:0 0 8px">Same KES 676,500 county bursary budget, shown two ways — tap to compare.</p>
+ ${b.rows.map(r=>`<div style="margin:8px 0"><div class="row" style="border:0;padding:0;font-size:13px"><span>${esc(r[0])}</span><b>KES ${r[1].toLocaleString()}</b></div><div class="bar"><i style="width:${r[1]/max*100}%"></i></div></div>`).join('')}
+ <div class="row" style="border:0;padding-top:8px;font-weight:700">Total<span>KES ${total.toLocaleString()}</span></div>
+ <p style="font-size:12px;color:var(--muted);margin-top:8px">Line-item answers "what did we buy?"; activity-based answers "what did the money achieve?" — most donors want both.</p></div>`;
+}
 function renderCourse(){
  if(!courseView){
   $('t-course').innerHTML='<h2>9 modules</h2>'+MODULES.map(m=>`<div class="card" style="cursor:pointer" onclick="openModule('${m.id}')"><div class="row" style="border:0;padding:0"><b>${esc(m.t)}</b><input type="checkbox" ${S.done[m.id]?'checked':''} onclick="event.stopPropagation()" onchange="S.done['${m.id}']=this.checked;save();renderCourse();render('dash')"></div><p style="font-size:13px;color:var(--muted);margin:6px 0 0">${esc(m.n)}</p><span class="pill">Open module →</span></div>`).join('');
@@ -165,11 +231,14 @@ function renderCourse(){
  }
  const m=MODULES.find(x=>x.id===courseView),si=activeStep[m.id]||0,step=m.flow[si];
  $('t-course').innerHTML=`<button class="btn alt" onclick="backToList()">← All modules</button>
- <h2 style="margin-top:16px">${esc(m.t)}</h2>
- <div class="card"><p style="font-size:14px;line-height:1.5">${esc(m.detail)}</p></div>
+ <h2 style="margin-top:16px">${esc(m.t)}</h2><p class="pill" style="white-space:normal;display:inline-block;margin-bottom:10px">${esc(m.tag)}</p>
+ <div class="card">${m.detail.split('\n\n').map(p=>`<p style="font-size:14px;line-height:1.6;margin:0 0 10px">${esc(p).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</p>`).join('')}</div>
  <h2>Interactive flow</h2>
  <div class="card"><div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px">${m.flow.map((f,i)=>`<button class="btn ${i===si?'':'alt'}" style="white-space:nowrap" onclick="setStep('${m.id}',${i})">${i+1}. ${esc(f[0])}</button>`).join('')}</div><div class="card" style="margin:10px 0 0;background:var(--chip);box-shadow:none"><b>${esc(step[0])}</b><p style="font-size:13px;margin:6px 0 0">${esc(step[1])}</p></div></div>
- <h2>Kenyan example</h2><div class="card">${esc(m.ex)}</div>
+ <h2>Kenyan example</h2><div class="card">${esc(m.ex)}</div>${m.cycle?'<h2>Interactive: the project cycle</h2>'+cycleHtml(m):''}${m.id==='m1'?'<h2>Try it: build a logframe</h2>'+logframeHtml()+'<h2>🎮 Practice: your own project</h2>'+practiceHtml(m.id):''}${m.id==='m4'?'<h2>Try it: compare budget views</h2>'+budgetHtml():''}
+ ${m.glossary?`<h2>Glossary</h2><div class="card">${m.glossary.map(g=>`<div class="row"><b style="min-width:40%">${esc(g[0])}</b><span style="font-size:13px;color:var(--muted);text-align:right">${esc(g[1])}</span></div>`).join('')}</div>`:''}
+ ${m.pitfalls?`<h2>Common pitfalls</h2><div class="card">${m.pitfalls.map(p=>`<p style="font-size:13px;margin:6px 0">⚠️ ${esc(p)}</p>`).join('')}</div>`:''}
+ ${m.readings?`<h2>Suggested next reading</h2><div class="card">${m.readings.map(r=>`<span class="pill" style="margin:3px 4px 3px 0">${esc(r)}</span>`).join('')}<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Open these from the Library tab.</p></div>`:''}
  <h2>Self-check</h2>
  ${m.q.map((q,i)=>{const k=m.id+i;return `<div class="card"><p style="font-size:13px;font-weight:600">${i+1}. ${esc(q)}</p>${revealed[k]?`<p style="font-size:13px;color:var(--muted)">${esc(m.ans[i])}</p><button class="btn alt" onclick="toggleAns('${k}')">Hide</button>`:`<button class="btn alt" onclick="toggleAns('${k}')">Show key idea</button>`}</div>`}).join('')}`;
 }
