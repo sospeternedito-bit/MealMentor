@@ -210,7 +210,7 @@ const LF={
 function logframeHtml(){
  return `<div class="card"><p style="font-size:13px;margin-top:0">Tap any cell of this logframe to see what belongs there, using a Kenyan county bursary example.</p>
  <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:12px"><tr><td></td>${LF_COLS.map(c=>`<td style="padding:6px;font-weight:700;color:var(--muted)">${c}</td>`).join('')}</tr>
- ${LF_ROWS.map(r=>`<tr><td style="padding:6px;font-weight:700;white-space:nowrap">${r}</td>${cols.map(c=>{const k=r+'-'+c;return `<td style="padding:3px"><button class="btn ${lfCell===k?'':'alt'}" style="width:100%;font-size:11px;padding:8px 4px" onclick="lfPick('${k}')">${lfCell===k?'●':'tap'}</button></td>`}).join('')}</tr>`).join('')}</table></div>
+ ${LF_ROWS.map(r=>`<tr><td style="padding:6px;font-weight:700;white-space:nowrap">${r}</td>${LF_COLS.map(c=>{const k=r+'-'+c;return `<td style="padding:3px"><button class="btn ${lfCell===k?'':'alt'}" style="width:100%;font-size:11px;padding:8px 4px" onclick="lfPick('${k}')">${lfCell===k?'●':'tap'}</button></td>`}).join('')}</tr>`).join('')}</table></div>
  ${lfCell?`<div class="card" style="margin:10px 0 0;background:var(--chip);box-shadow:none"><b>${lfCell.replace('-',' — ')}</b><p style="font-size:13px;margin:6px 0 0">${esc(LF[lfCell]||'')}</p></div>`:''}</div>`;
 }
 window.bgPick=v=>{bgView=v;renderCourse()};
